@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Mon Profil - QuizApp</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        .badge-card {
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .badge-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.15) !important;
+        }
+        .badge-icon {
+            font-size: 3.5rem;
+            line-height: 1;
+        }
+        .badge-locked {
+            filter: grayscale(100%);
+            opacity: 0.6;
+        }
+    </style>
+</head>
+<body class="bg-light">
+
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('accueil') }}"><i class="bi bi-brain-fill"></i> QuizApp</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="{{ url_for('profile') }}"><i class="bi bi-person-circle"></i> Mon Profil</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('history') }}"><i class="bi bi-bar-chart-line-fill"></i> Mon Historique</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="btn btn-outline-light" href="{{ url_for('logout') }}">Déconnexion</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container my-5">
+        <div class="text-center mb-5">
+            <h1 class="display-4">Profil de {{ current_user.username }}</h1>
+            <p class="lead text-muted">Voici vos trophées et vos progrès.</p>
+        </div>
+
+        <!-- Section des Trophées Gagnés -->
+        <h2 class="mb-4">Mes Trophées 🏆</h2>
+        <div class="row g-4">
+            {% if user_badges %}
+                {% for badge in user_badges %}
+                <div class="col-md-6 col-lg-4">
+                    <div class="card shadow-sm badge-card h-100">
+                        <div class="card-body d-flex align-items-center p-4">
+                            <div>
+                                <i class="{{ badge.icon }} badge-icon {{ badge.color }}"></i>
+                            </div>
+                            <div class="ms-4">
+                                <h4 class="card-title mb-1">{{ badge.name }}</h4>
+                                <p class="card-text text-muted mb-0">{{ badge.description }}</p>
+                                <small class="text-muted">Gagné le: {{ badge.timestamp.split(' ')[0] }}</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <p class="text-muted">Vous n'avez pas encore gagné de badge. Continuez les quiz !</p>
+            {% endif %}
+        </div>
+
+        <hr class="my-5">
+
+        <!-- Section des Trophées à Débloquer -->
+        <h2 class="mb-4">Trophées à Débloquer 🔒</h2>
+        <div class="row g-4">
+            {% for badge in locked_badges %}
+            <div class="col-md-6 col-lg-4">
+                <div class="card shadow-sm badge-card badge-locked h-100">
+                    <div class="card-body d-flex align-items-center p-4">
+                        <div>
+                            <i class="{{ badge.icon }} badge-icon {{ badge.color }}"></i>
+                        </div>
+                        <div class="ms-4">
+                            <h4 class="card-title mb-1">{{ badge.name }}</h4>
+                            <p class="card-text text-muted mb-0">{{ badge.description }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+    </div>
+
+    <!-- JS de Bootstrap -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

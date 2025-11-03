@@ -1,0 +1,19 @@
+@echo off
+echo ================================================================
+echo = Lancement du serveur QuizApp...
+echo =
+echo = ATTENTION: Si le Pare-feu Windows demande l'autorisation,
+echo = cochez "Reseaux publics" et cliquez sur "Autoriser l'acces".
+echo =
+echo ================================================================
+echo.
+echo Votre application sera disponible sur tous les appareils de votre WiFi a l'adresse:
+echo.
+echo    http://192.168.11.135:8000
+echo.
+echo Appuyez sur Ctrl+C dans cette fenetre pour arreter le serveur.
+echo.
+
+rem Lancer le serveur Waitress
+rem --host= (votre IP) --port= (le port) (fichier app):(objet Flask app)
+waitress-serve --host=192.168.11.135 --port=8000 app:app

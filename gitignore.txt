@@ -1,0 +1,16 @@
+Base de données
+
+quiz.db
+*.db
+*.sqlite
+*.sqlite3
+
+Fichiers Python temporaires
+
+pycache/
+*.pyc
+
+Dossiers d'environnement virtuel (si vous en avez un)
+
+.venv/
+venv/

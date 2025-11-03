@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Analyse du Quiz</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f8f9fa; }
+        .answer-correct {
+            border-left: 5px solid #198754; /* Vert */
+            background-color: #f0fff8;
+        }
+        .answer-wrong {
+            border-left: 5px solid #dc3545; /* Rouge */
+            background-color: #fff8f8;
+        }
+        .answer-card {
+            margin-bottom: 1rem;
+        }
+        .text-correct {
+            color: #198754;
+            font-weight: bold;
+        }
+        .text-wrong {
+            color: #dc3545;
+            font-weight: bold;
+            text-decoration: line-through;
+        }
+    </style>
+</head>
+<body class="bg-light">
+
+    <div class="container my-5">
+        <div class="row justify-content-center">
+            <div class="col-lg-10 col-md-12">
+
+                <h1 class="text-center mb-2">Analyse Détaillée</h1>
+                <!-- Résumé du quiz (passé depuis app.py) -->
+                <p class="text-center text-muted fs-5 mb-4">
+                    {{ quiz_result['subject'] }} ({{ quiz_result['grade_level'] }}ème - {{ quiz_result['difficulty_level'] }})
+                    <br>
+                    Score Final : <strong>{{ quiz_result['score'] }} / {{ quiz_result['total_questions'] }}</strong>
+                </p>
+
+                <!-- Boucle pour afficher chaque question et réponse -->
+                {% for answer in answers %}
+                <div class="card shadow-sm answer-card {% if answer['is_correct'] %}answer-correct{% else %}answer-wrong{% endif %}">
+                    <div class="card-body">
+                        <h5 class="card-title">Question :</h5>
+                        <p class="card-text fs-5" style="white-space: pre-wrap;">{{ answer['question_text'] }}</p>
+                        <hr>
+
+                        {% if answer['is_correct'] %}
+                            <p class="fs-5 mb-1">
+                                Votre réponse : <span class="text-correct">{{ answer['user_answer'] }} (Correct)</span>
+                            </p>
+                        {% else %}
+                            <p class="fs-5 mb-1">
+                                Votre réponse : <span class="text-wrong">{{ answer['user_answer'] }}</span>
+                            </p>
+                            <p class="fs-5">
+                                Réponse attendue : <span class="text-correct">{{ answer['correct_answer'] }}</span>
+                            </p>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+
+                <div class="text-center mt-4">
+                    <a href="{{ url_for('history') }}" class="btn btn-primary">Retour à l'Historique</a>
+                    <a href="/" class="btn btn-outline-secondary">Retour à l'Accueil</a>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>
