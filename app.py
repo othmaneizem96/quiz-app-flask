@@ -1,5 +1,5 @@
 # Fichier: app.py
-# VERSION FINALE (Contient TOUTES les questions + TOUTES les fonctionnalités "Wow")
+# VERSION MISE À JOUR (Correction du chemin de la BDD pour PythonAnywhere)
 
 import sqlite3
 import random
@@ -7,6 +7,7 @@ from flask import Flask, render_template, request, redirect, url_for, session, f
 from fractions import Fraction
 import difflib
 from datetime import datetime
+import os # <-- NOUVEL IMPORT
 
 # --- Imports pour Connexion ---
 from flask_wtf import FlaskForm
@@ -15,25 +16,103 @@ from wtforms.validators import DataRequired, Length, EqualTo, ValidationError
 from werkzeug.security import generate_password_hash, check_password_hash
 from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
 
+# --- NOUVEAU : Définition du chemin absolu de la BDD ---
+# 'app.root_path' est le dossier où se trouve app.py (ex: /home/othmane96/quiz-app-flask)
+APP_DIR = os.path.dirname(os.path.abspath(__file__))
+DB_PATH = os.path.join(APP_DIR, 'quiz.db') # Chemin complet vers quiz.db
+# --- FIN NOUVEAU ---
+
 # --- Initialisation ---
 app = Flask(__name__)
 app.secret_key = 'votre_cle_secrete_plus_complexe_encore'
+
+# --- NOUVELLE FONCTION : Initialisation de la BDD (Corrigée) ---
+def init_db():
+    """Initialise la base de données et insère les badges si nécessaire."""
+    # Utilise le chemin absolu
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+
+    print("Vérification des tables de la base de données...")
+
+    cursor.execute('''
+    CREATE TABLE IF NOT EXISTS users (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        username TEXT NOT_NULL UNIQUE,
+        password_hash TEXT NOT_NULL
+    )
+    ''')
+    cursor.execute('''
+    CREATE TABLE IF NOT EXISTS results (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, subject TEXT NOT NULL,
+        grade_level INTEGER NOT NULL, difficulty_level TEXT NOT NULL,
+        score INTEGER NOT NULL, total_questions INTEGER NOT NULL,
+        timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
+        user_id INTEGER NOT NULL,
+        FOREIGN KEY (user_id) REFERENCES users (id)
+    )
+    ''')
+    cursor.execute('''
+    CREATE TABLE IF NOT EXISTS user_answers (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, result_id INTEGER NOT NULL,
+        question_text TEXT NOT NULL, user_answer TEXT NOT NULL,
+        correct_answer TEXT NOT NULL, is_correct BOOLEAN NOT NULL,
+        FOREIGN KEY (result_id) REFERENCES results (id)
+    )
+    ''')
+    cursor.execute('''
+    CREATE TABLE IF NOT EXISTS badges (
+        id TEXT PRIMARY KEY, name TEXT NOT NULL, description TEXT NOT NULL,
+        icon TEXT NOT NULL, color TEXT NOT NULL
+    )
+    ''')
+    cursor.execute('''
+    CREATE TABLE IF NOT EXISTS user_badges (
+        user_id INTEGER NOT NULL, badge_id TEXT NOT NULL,
+        timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (user_id, badge_id),
+        FOREIGN KEY (user_id) REFERENCES users (id),
+        FOREIGN KEY (badge_id) REFERENCES badges (id)
+    )
+    ''')
+    default_badges = [
+        ('math_genius', 'Génie des Maths', 'Obtenir un score parfait (10/10) en Maths.', 'bi-calculator-fill', 'text-primary'),
+        ('french_master', 'Maître du Français', 'Obtenir un score parfait (10/10) en Français.', 'bi-translate', 'text-info'),
+        ('arabic_scholar', 'Expert en Arabe', 'Obtenir un score parfait (10/10) en Arabe.', 'bi-book-half', 'text-success'),
+        ('dictation_perfect', 'Plume d\'Or', 'Terminer une dictée sans aucune faute.', 'bi-pencil-square', 'text-warning'),
+        ('first_quiz', 'Premiers Pas', 'Terminer votre tout premier quiz.', 'bi-play-circle-fill', 'text-secondary'),
+        ('streaker', 'Sérieux', 'Terminer 5 quiz au total.', 'bi-trophy-fill', 'text-danger')
+    ]
+    try:
+        cursor.executemany('INSERT INTO badges (id, name, description, icon, color) VALUES (?, ?, ?, ?, ?)', default_badges)
+        print("Badges par défaut insérés.")
+    except sqlite3.IntegrityError:
+        print("Badges par défaut déjà présents.")
+
+    conn.commit()
+    conn.close()
+    print("Base de données initialisée.")
+# --- FIN NOUVELLE FONCTION ---
+
+# --- NOUVEL APPEL : Lancer l'initialisation de la BDD ---
+init_db()
 
 # --- Configuration de Flask-Login ---
 login_manager = LoginManager()
 login_manager.init_app(app)
 login_manager.login_view = 'login'
-login_manager.login_message = 'Veuillez vous connecter pour accéder à cette page.'
-login_manager.login_message_category = 'info'
+# ... (le reste de app.py est inchangé) ...
 
 # --- Modèle Utilisateur ---
 class User(UserMixin):
+# ... (le code reste inchangé) ...
     def __init__(self, id, username):
         self.id = id
         self.username = username
 
 @login_manager.user_loader
 def load_user(user_id):
+# ... (le code reste inchangé) ...
     conn = get_db_connection()
     user_row = conn.execute('SELECT * FROM users WHERE id = ?', (int(user_id),)).fetchone()
     conn.close()
@@ -43,6 +122,7 @@ def load_user(user_id):
 
 # --- Formulaires (WTF) ---
 class RegisterForm(FlaskForm):
+# ... (le code reste inchangé) ...
     username = StringField('Nom d\'utilisateur', validators=[DataRequired(), Length(min=4, max=25)])
     password = PasswordField('Mot de passe', validators=[DataRequired(), Length(min=6)])
     password_confirm = PasswordField('Confirmer le mot de passe', validators=[DataRequired(), EqualTo('password', message='Les mots de passe ne correspondent pas.')])
@@ -55,12 +135,14 @@ class RegisterForm(FlaskForm):
             raise ValidationError('Ce nom d\'utilisateur est déjà pris.')
 
 class LoginForm(FlaskForm):
+# ... (le code reste inchangé) ...
     username = StringField('Nom d\'utilisateur', validators=[DataRequired()])
     password = PasswordField('Mot de passe', validators=[DataRequired()])
     submit = SubmitField('Se connecter')
 
 # --- (Module 1A: Générateurs Maths) ---
 TOTAL_QUESTIONS_MATH = 10
+# ... (Toutes les fonctions gen_... restent ici, inchangées)
 def gen_4_plus_moins_entier():
     n1 = random.randint(10, 100); n2 = random.randint(1, 50); op = random.choice(['+', '-'])
     if op == '-' and n1 < n2: n1, n2 = n2, n1
@@ -221,7 +303,8 @@ arabic_questions = {
         ('الإملاء', 'أكمل بالهمزة المناسبة: (سمـ...ـاء)', 'سماء'),
         ('الإملاء', 'أكمل بالهمزة المناسبة: (ضـ...ـوء)', 'ضوء'),
         ('الإملاء', 'لماذا كتبت الهمزة على الياء في (شاطِئ)؟', 'لأن ما قبلها مكسور'),
-        ('أكمل بابن أو بن: "... بطوطة رحالة"', 'ابن'),
+        ('الإмلاء', 'أكمل بابن أو بن: "عمر ... الخطاب"', 'بن'),
+        ('الإмلاء', 'أكمل بابن أو بن: "... بطوطة رحالة"', 'ابن'),
     ]
 }
 def generer_probleme_arabe(grade, difficulty):
@@ -270,7 +353,10 @@ memorization_texts = { 'Al-Fatiha': ["بِسْمِ اللَّهِ الرَّحْ
 
 # --- (Connexion BDD Inchangée) ---
 def get_db_connection():
-    conn = sqlite3.connect('quiz.db'); conn.row_factory = sqlite3.Row; return conn
+    # Utilise le chemin absolu
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    return conn
 
 # --- (Logique de Gamification - Inchangée) ---
 def check_and_award_badges(user_id, quiz_result):
@@ -417,6 +503,7 @@ def accueil():
 
     return render_template('accueil.html', stats=stats)
 
+
 # --- (Routes de Démarrage Inchangées) ---
 def start_quiz_session(quiz_type, grade, difficulty):
     session['quiz_type'] = quiz_type
@@ -512,6 +599,7 @@ def check_answer():
         else:
             user_answer_str_normalized = user_answer_str.lower(); correct_answer_str_normalized = correct_answer_str.lower()
             if quiz_type == 'arabe':
+                # Normalisation simple pour l'arabe (ignorer alif)
                 user_answer_str_normalized = user_answer_str.replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا')
                 correct_answer_str_normalized = correct_answer_str.replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا')
             is_correct = (user_answer_str_normalized == correct_answer_str_normalized)
@@ -687,53 +775,37 @@ def history_detail(result_id):
                            quiz_result=quiz_result,
                            answers=answers_raw)
 
-# --- NOUVELLE ROUTE : /get_chart_data (API pour Graphiques) ---
+# --- (Route API Graphique Inchangée) ---
 @app.route('/get_chart_data')
 @login_required
 def get_chart_data():
-    """API: Analyse la BDD et renvoie les données pour le graphique de progrès."""
     conn = get_db_connection()
-
-    # On récupère les 20 derniers quiz, quel que soit le sujet
     results = conn.execute(
         'SELECT subject, score, total_questions, timestamp FROM results WHERE user_id = ? ORDER BY timestamp ASC LIMIT 20',
         (current_user.id,)
     ).fetchall()
     conn.close()
-
-    labels = []
-    scores_percent = []
-
+    labels = []; scores_percent = []
     for row in results:
-        # Formater la date (ex: '2025-11-01 14:30' -> '01/11 14:30')
         try:
             date_obj = datetime.strptime(row['timestamp'], '%Y-%m-%d %H:%M:%S')
             date_label = date_obj.strftime('%d/%m %H:%M')
         except ValueError:
-            date_label = row['timestamp'].split(' ')[0] # Fallback
-
-        # Obtenir un label court pour le sujet
+            date_label = row['timestamp'].split(' ')[0]
         subject_label = "Quiz"
         if "Maths" in row['subject']: subject_label = "Maths"
         elif "Français" in row['subject']: subject_label = "Français"
         elif "Arabe" in row['subject']: subject_label = "Arabe"
         elif "Dictée" in row['subject']: subject_label = "Dictée"
-
         labels.append(f"{date_label} ({subject_label})")
-
-        # Calculer le score en pourcentage
         percentage = 0
         if row['total_questions'] > 0:
             percentage = round((row['score'] / row['total_questions']) * 100)
         scores_percent.append(percentage)
-
-    chart_data = {
-        'labels': labels,
-        'scores': scores_percent
-    }
+    chart_data = { 'labels': labels, 'scores': scores_percent }
     return jsonify(chart_data)
 
 if __name__ == '__main__':
-    # On dit à Flask de s'exécuter sur le port 8000
-    # et d'écouter sur '0.0.0.0' (pour que les autres appareils puissent le voir)
+    # Modifié pour le déploiement local (Étape 124)
+    init_db() # S'assurer que la BDD existe au démarrage
     app.run(debug=True, host='0.0.0.0', port=8000)
